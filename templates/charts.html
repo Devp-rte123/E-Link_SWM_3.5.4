@@ -1,0 +1,427 @@
+{% extends "base.html" %} {% load static %}
+{% block title %}Charts{% endblock%} 
+{% block content %}
+
+<div>
+<link rel="stylesheet" href="{% static 'jal/css/upper.css' %}" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link rel ="stylesheet" href="{% static "jal/css/charts.css" %}"/> {% comment %}
+HEADER {% endcomment %}
+
+<div class="upper">
+    <div class="top-row">
+        <div class="img"><img src="{% static 'jal/images/full_logo.png' %}" /></div>
+        <div class="page-title">
+            <h2 id="locationTitle" style="text-align: center; margin-top: 20px"></h2>
+        </div>
+        <div class="account-dropdown">
+            <button><img src="{% static 'jal/images/icon.png' %}" /></button>
+            <div class="account-dropdown-content">
+                <a href="{% url 'accountdetails' %}">My Profile</a>
+                <a href="{% url 'changepassword' %}">Change Password</a>
+                <a href="{% url 'Log_out' %}">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="header-row">
+    
+  <div id="datetime"></div>
+  <br />
+  <hr />
+ 
+</div>
+</div>
+
+<!--    WRAPPER-->
+<div class="dashboard-wrapper">
+  <!-- LEFT : SCHEMATIC -->
+  <div class="schematic">
+      <img
+      id="schematicImg"
+
+      src="{% static 'jal/images/poynad_ESR.png' %}"
+      src="{% static 'jal/images/pimple Gurav_ESR.png' %}"
+      src="{% static 'jal/images/Wanawadi_ESR.png' %}"
+      src="{% static 'jal/images/Talavli_ESR.png' %}"
+      src="{% static 'jal/images/Veshvi_ESR.png' %}"
+      src="{% static 'jal/images/Hinjewadi_ESR.png' %}"
+      src="{% static 'jal/images/Vishrantwadi_ESR.png' %}"
+      src="{% static 'jal/images/Pashan_ESR.png' %}"
+      src="{% static 'jal/images/Fatima nagar_ESR.png' %}"
+      alt="Schematic Image"
+      />
+
+      
+      <div id="overlayContainer"></div>
+    <div class="tank-box">
+        <div class="tank">
+            <div class="water" id="tankWater"></div>
+        </div>
+    </div>
+  </div>
+
+  <!-- WATER TANK ANIMATION -->
+
+  <!-- RIGHT -->
+  <div style="flex: 1">
+    <table class="status-table" id="flowTable">
+      <caption>
+        <b>ESR FLOW METER STATUS</b>
+      </caption>
+      <tr>
+        <th></th>
+        <th>Instant</th>
+        <th>Today</th>
+        <th>Total</th>
+        <th>Pressure</th>
+      </tr>
+      <tr>
+        <td>Incoming</td>
+        <td><input class="instant" value="133.59" /></td>
+        <td><input class="today" value="1064.66" /></td>
+        <td><input class="total" value="337179" /></td>
+        <td><input class="pressure" value="1.48" /></td>
+      </tr>
+      <tr>
+        <td>Outgoing</td>
+        <td><input class="instant" value="18.57" /></td>
+        <td><input class="today" value="1344.47" /></td>
+        <td><input class="total" value="312764" /></td>
+        <td><input class="pressure" value="1.87" /></td>
+      </tr>
+    </table>
+
+    
+
+    <!-- GRAPHS -->
+    <div class="graphs" style="margin-top: 20px">
+      <div class="graph-box">
+        <h3>Today’s Flow</h3>
+        <canvas id="todayFlowChart"></canvas>
+      </div>
+      <div class="graph-box">
+        <h3>Instant Flow</h3>
+        <canvas id="instantFlowChart"></canvas>
+      </div>
+      <div class="graph-box">
+        <h3>ESR Level</h3>
+        <canvas id="esrLevelChart"></canvas>
+      </div>
+      <div class="graph-box">
+        <h3>Pressure</h3>
+        <canvas id="pressureChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!--JAVASCRIPT-->
+
+<script>
+    // Date & Time
+  function updateDateTime() {
+    const now = new Date();
+    const date = now.toLocaleDateString("en-GB");
+    const time = now.toLocaleTimeString("en-GB");
+    document.getElementById("datetime").innerHTML = `Date: ${date} | Time: ${time}`;
+  }
+  setInterval(updateDateTime, 1000);
+  updateDateTime();
+  
+  // --- URL PARAMETERS & LOCATION TITLE ---
+  const urlParams = new URLSearchParams(window.location.search);
+  const lat = urlParams.get("lat");
+  const lng = urlParams.get("lng");
+  const name = urlParams.get("name") || "";
+
+  document.getElementById("locationTitle").innerText = name;
+
+  // IMAGE MAP
+  const imageMap = [
+      {
+          lat: "18.684856", lng: "72.993111", img: "{% static 'jal/images/poynad_ESR.png' %}", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          `
+      },
+
+      { lat:"18.586361", lng:"73.820571", img:"{% static 'jal/images/pimple Gurav_ESR.png' %}", class:"esr-img" , overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          `},
+
+      { lat:"18.487405", lng:"73.898849", img:"{% static 'jal/images/Wanawadi_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+      { lat:"18.674209", lng:"72.917203", img:"{% static 'jal/images/Talavli_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+      { lat:"18.660223", lng:"72.885274", img:"{% static 'jal/images/Veshvi_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+
+  { lat:"18.591540", lng:"73.734827", img:"{% static 'jal/images/Hinjewadi_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+      { lat:"18.572851", lng:"73.878378", img:"{% static 'jal/images/Vishrantwadi_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+      { lat:"18.540163", lng:"73.794479", img:"{% static 'jal/images/Pashan_ESR.png' %}", class:"esr-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+
+      {
+          lat:"18.504671", lng:"73.901988", img:"{% static 'jal/images/Fatima nagar_ESR.png' %}", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="155.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          `
+      },
+
+      { lat:"18.990000", lng:"73.120000", img:"{% static 'jal/images/Gangaram_Talkies_ESR.png' %}", overlayHTML:`<div class="text-overlay valves-actuators">Valves<br> Actuators<br><td><input type="number" value="18.57" class="instant"></td></div>
+      <div class="text-overlay pressuer-meter">Pressuer <br>Meter<br><td><input type="number" value="18.57" class="instant"></td></div>
+      <div class="text-overlay flow-meters">Flow Meters<br><td><input type="number" value="18.57" class="instant"></td></div>
+      <div class="text-overlay water-level-monitoring">Water Level<br> Monitoring<br><td><input type="number" value="18.57" class="instant"></td></div>`},
+
+      { lat:"19.026020", lng:"73.041100", img:"{% static 'jal/images/belapur.png' %}", class:"special-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` },
+      { lat:"19.246920", lng:"73.154869", img:"{% static 'jal/images/shahad.png' %}", class:"special-img", overlayHTML: `
+          <div class="text-overlay tank-cap">ESR TANKCAPACITY<br> IN K.Ltr.<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay meter-scale">Meter Scale<br><input type="number" value="133.59" class="esr-input">m<br><input type="number" value="133.59" class="esr-input">m</div>
+          <div class="text-overlay kltr"><input type="number" value="133.59" class="esr-kltr-input">K.Ltr</div>
+          <div class="text-overlay fm1">FM1<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt1">PT1<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov1">MOV1<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay fm2">FM2<br><input type="number" value="133.59" class="esr-input">m<sup>3</sup>/hr</div>
+          <div class="text-overlay pt2">PT2<br><input type="number" value="133.59" class="esr-input">bar</div>
+          <div class="text-overlay mov2">MOV2<br><br><br><input type="number" value="133.59" class="esr-input"></div>
+          <div class="text-overlay center"><input type="number" value="133.59" class="esr-input-uls"></div>
+          ` }
+  ];
+
+  // --- FIND MATCHING LOCATION ---
+  let finalImg = "{% static 'jal/images/default.png' %}";
+  let overlayHTML = "";
+
+  if(lat && lng) {
+      for (const loc of imageMap) {
+          if (
+              parseFloat(loc.lat).toFixed(2) === parseFloat(lat).toFixed(2) &&
+              parseFloat(loc.lng).toFixed(2) === parseFloat(lng).toFixed(2)
+          ) {
+              finalImg = loc.img;
+              overlayHTML = loc.overlayHTML || "";
+              break;
+          }
+      }
+  }
+
+  // SET IMAGE AND OVERLAY
+  const schematicImg = document.getElementById("schematicImg");
+  schematicImg.src = finalImg;
+
+  const overlayContainer = document.getElementById("overlayContainer");
+  overlayContainer.innerHTML = overlayHTML;
+
+  overlayContainer.style.display = overlayHTML ? "block" : "none";
+
+  // --- DATE & TIME UPDATE ---
+  setInterval(() => {
+      const now = new Date();
+      document.getElementById("datetime").innerHTML =
+          `Date: ${now.toLocaleDateString()} | Time: ${now.toLocaleTimeString()}`;
+  }, 1000);
+
+  /// ---------------------------
+  //  DUMMY REAL-TIME DATA
+  // ---------------------------
+  function generateDummy() {
+      return (Math.random() * 10 + 1).toFixed(2);
+  }
+
+  // ---------------------------
+  //  CREATE LINE GRAPH
+  // ---------------------------
+  function createLineChart(id, label, color) {
+      const ctx = document.getElementById(id).getContext('2d');
+
+      return new Chart(ctx, {
+          type: 'line',
+          data: {
+              labels: [],  // time labels added dynamically
+              datasets: [{
+                  label: label,
+                  data: [],
+                  borderColor: color,
+                  borderWidth: 2,
+                  fill: false,
+                  tension: 0.3
+              }]
+          },
+          options: {
+              responsive: true,
+              animation: false,
+              scales: {
+                  x: { title: { display: true, text: "Time" } },
+                  y: { title: { display: true, text: label } }
+              }
+          }
+      });
+  }
+
+  // ---------------------------
+  //  INITIALIZE 4 LINE GRAPHS
+  // ---------------------------
+  const instantChart = createLineChart("instantFlowChart", "Instant Flow", "red");
+  const todayChart = createLineChart("todayFlowChart", "Today’s Flow", "blue");
+  const esrChart = createLineChart("esrLevelChart", "ESR Level", "green");
+  const pressureChart = createLineChart("pressureChart", "Pressure", "orange");
+
+  // ---------------------------
+  //  REAL-TIME UPDATE FUNCTION
+  // ---------------------------
+  function updateRealtime() {
+      const now = new Date().toLocaleTimeString();
+
+      instantChart.data.labels.push(now);
+      todayChart.data.labels.push(now);
+      esrChart.data.labels.push(now);
+      pressureChart.data.labels.push(now);
+
+      instantChart.data.datasets[0].data.push(generateDummy());
+      todayChart.data.datasets[0].data.push(generateDummy());
+      esrChart.data.datasets[0].data.push(generateDummy());
+      pressureChart.data.datasets[0].data.push(generateDummy());
+
+      // Show last 20 points only
+      if (instantChart.data.labels.length > 20) {
+          instantChart.data.labels.shift();
+          todayChart.data.labels.shift();
+          esrChart.data.labels.shift();
+          pressureChart.data.labels.shift();
+
+          instantChart.data.datasets[0].data.shift();
+          todayChart.data.datasets[0].data.shift();
+          esrChart.data.datasets[0].data.shift();
+          pressureChart.data.datasets[0].data.shift();
+      }
+
+      instantChart.update();
+      todayChart.update();
+      esrChart.update();
+      pressureChart.update();
+  }
+
+  // ---------------------------
+  //  UPDATE EVERY 2 SECONDS
+  // ---------------------------
+  setInterval(updateRealtime, 2000);
+
+      // Dummy Data (table ke input se get bhi kar sakte ho)
+      let incoming = 133.59;
+      let outgoing = 100.57;
+
+      // Percentage Calculate
+      let percentage = (outgoing / incoming) * 100;
+      if (percentage > 100) percentage = 100;
+
+      // Apply Water Level Height
+      document.getElementById("tankWater").style.height = percentage + "%";
+</script>
+
+{% endblock %}

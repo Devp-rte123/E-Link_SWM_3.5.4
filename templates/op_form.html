@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operator Form{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'jal/css/upper.css' %}">
+
+<div class="upper">
+    <div class="top-row">
+        <div class="img">
+            <img src="{% static 'jal/images/full_logo.png' %}" alt="Logo">
+        </div>
+        <div class="page-title">
+            <h2 style="color: #1175B7;">Operator Form</h2>
+        </div>
+        <div class="account-dropdown">
+            <button><img src="{% static 'jal/images/icon.png' %}" alt="Account Icon"></button>
+            <div class="account-dropdown-content">
+                <a href="{% url 'accountdetails' %}">My Profile</a>
+                <a href="{% url 'changepassword' %}">Change Password</a>
+                <a href="{% url 'Log_out' %}">Logout</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<hr>
+
+<div class="form-wrapper operator-form" autocomplete="off">
+<form id="operatorForm" method="POST" action="">
+    {% csrf_token %}
+
+    {% if is_edit %}
+        <input type="hidden" name="user_id" id="user_id_hidden" value="{{ operator.user_id }}">
+    {% endif %}
+
+    <div class="form-grid operator-grid">
+        <div><label>Operator ID:</label></div>
+        <div>{% if is_edit %}{{ operator.user_id }}{% else %}{{ next_id }}{% endif %}</div>
+
+        <div><label for="roleid">Role ID:</label></div>
+        <div><input type="text" id="roleid" name="roleid" class="uniform-input"
+            value="{% if is_edit %}{{ operator.role_id }}{% endif %}" required></div>
+
+        <div><label for="emailid">Email-ID:</label></div>
+        <div><input type="email" id="emailid" name="emailid" class="uniform-input" placeholder="Enter Email ID"
+            value="{% if is_edit %}{{ operator.email_id }}{% endif %}" required></div>
+
+        {% if not is_edit %}
+            <div><label for="usern">Username:</label></div>
+            <div>
+                <input type="text" id="usern" name="usern" class="uniform-input" required placeholder="Enter Username">
+                <span id="username-status" style="margin-left:10px;font-weight:bold;"></span>
+            </div>
+
+            <div><label for="password">Password:</label></div>
+            <div><input type="password" id="password" name="password" class="uniform-input" required placeholder="Enter Password"></div>
+        {% else %}
+            <div><label>Username:</label></div>
+            <div>
+                <input type="text" value="{{ operator.user_name }}" class="uniform-input" readonly>
+                <small style="color:gray;"></small>
+            </div>
+
+            <div><label>Password:</label></div>
+            <div>
+                <input type="password" class="uniform-input" value="********" readonly >
+                <small style="color:gray;">Password change-disabled</small>
+            </div>
+        {% endif %}
+        
+
+        <div><label for="firstn">First Name:</label></div>
+        <div><input type="text" id="firstn" name="firstn" class="uniform-input" placeholder="Enter Name"
+            value="{% if is_edit %}{{ operator.first_name }}{% endif %}" required></div>
+
+        <div><label for="lastn">Last Name:</label></div>
+        <div><input type="text" id="lastn" name="lastn" class="uniform-input" placeholder="Enter Last Name"
+            value="{% if is_edit %}{{ operator.last_name }}{% endif %}" required></div>
+
+        <div><label for="gender">Gender:</label></div>
+        <div>
+            <select name="gender" id="gender" class="uniform-dropdown" required>
+                <option value="" disabled {% if not is_edit %}selected{% endif %}>Select a gender</option>
+                <option value="Male" {% if is_edit and operator.gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if is_edit and operator.gender == 'Female' %}selected{% endif %}>Female</option>
+            </select>
+        </div>
+     
+
+
+    
+        <div><label for="mobno">Mobile Number:</label></div>
+        <div><input type="tel" id="mobno" name="mobno" class="uniform-input" placeholder="Enter Mobile Number"value="{% if is_edit %}{{ operator.primary_mobile_number }}{% endif %}" required></div>
+
+              <div><label for="alter_mobno">Alternate Mobile Number:</label></div>
+        <div><input type="tel" id="alter_mobno" name="alter_mobno" class="uniform-input" placeholder="Enter Alternate Mobile Number"
+            value="{% if is_edit %}{{ operator.primary_mobile_number }}{% endif %}" required></div>
+
+        <div><label for="location">Location:</label></div>
+        <div>
+            <select id="location" name="location" class="uniform-dropdown" required>
+                <option value="" disabled {% if not is_edit %}selected{% endif %}>Select Location</option>
+                {% for loc in locations %}
+                    <option value="{{ loc.location_id }}"
+                        {% if is_edit and operator.location_id == loc.location_id %}selected{% endif %}>
+                        {{ loc.location_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div><label for="sub_location">Sub Location:</label></div>
+        <div>
+            <div class="custom-dropdown" id="customDropdown">
+                <button type="button" id="dropdownButton">Select Sub Locations</button>
+                <div id="checkboxContainer" class="dropdown-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="selectedSubInputs"></div>
+
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                <li style="color: {% if 'error' in message.tags %}red{% else %}green{% endif %};">{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+
+    <button type="submit">Save</button>
+</form>
+</div>
+
+<hr>
+
+<script>
+const ids = ['mobno', 'alter_mobno'];
+
+ids.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '');
+    });
+  }
+});
+
+
+document.addEventListener("DOMContentLoaded", function() {
+    // Hide success/error messages
+    setTimeout(() => {
+        document.querySelectorAll('.messages li').forEach(msg => msg.style.display = 'none');
+    }, 3000);
+
+    // ===== Username validation (only in ADD mode) =====
+    const usernameInput = document.getElementById("usern");
+    if (usernameInput) {
+        const feedback = document.getElementById("username-status");
+        let usernameValid = false;
+        let typingTimer;
+        const delay = 300;
+
+        usernameInput.addEventListener("keyup", function() {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(checkUsername, delay);
+        });
+
+        function checkUsername() {
+            const username = usernameInput.value.trim();
+            if (!username) {
+                feedback.textContent = '';
+                usernameValid = false;
+                return;
+            }
+            fetch(`/check-username/?username=${encodeURIComponent(username)}`)
+                .then(res => res.json())
+                .then(data => {
+                    feedback.textContent = data.message;
+                    feedback.style.color = data.valid ? 'green' : 'red';
+                    usernameValid = data.valid;
+                })
+                .catch(err => console.error(err));
+        }
+
+        // Prevent invalid username submission
+        const form = document.getElementById("operatorForm");
+        form.addEventListener("submit", function(e) {
+            if (!usernameValid) {
+                e.preventDefault();
+                alert("Cannot save: Username already exists!");
+                usernameInput.focus();
+            }
+        });
+    }
+
+    // ===== Sub-location multi-select logic =====
+    const allSubLocations = [
+        {% for sub in sub_locations %}
+        { id: "{{ sub.sub_location_id }}", name: "{{ sub.sub_location_name }}", location_id: "{{ sub.location_id }}" }
+        {% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    const assignedSub = {{ assigned_sub_ids|default:"[]"|safe }};
+
+    const locationSelect = document.getElementById('location');
+    const checkboxContainer = document.getElementById('checkboxContainer');
+    const selectedSubInputs = document.getElementById('selectedSubInputs');
+    const dropdown = document.getElementById('customDropdown');
+
+    document.getElementById('dropdownButton').addEventListener('click', function () {
+        dropdown.classList.toggle('show');
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!dropdown.contains(e.target)) {
+            dropdown.classList.remove('show');
+        }
+    });
+
+    function buildSubCheckboxes(selectedLocationId) {
+        checkboxContainer.innerHTML = '';
+        selectedSubInputs.innerHTML = '';
+
+        const filtered = allSubLocations.filter(sub => String(sub.location_id) === String(selectedLocationId));
+        if (filtered.length === 0) {
+            checkboxContainer.innerHTML = '<p style="padding: 5px;">No sub-locations available</p>';
+            return;
+        }
+
+        filtered.forEach(sub => {
+            const wrapper = document.createElement('label');
+            wrapper.style.display = 'block';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'sub_location[]';
+            checkbox.value = sub.id;
+
+            if (assignedSub && assignedSub.map(String).includes(String(sub.id))) {
+                checkbox.checked = true;
+            }
+
+            checkbox.addEventListener('change', updateHiddenInputs);
+            wrapper.appendChild(checkbox);
+            wrapper.append(' ' + sub.name);
+            checkboxContainer.appendChild(wrapper);
+        });
+
+        updateHiddenInputs();
+    }
+
+    function updateHiddenInputs() {
+        selectedSubInputs.innerHTML = '';
+        const selected = checkboxContainer.querySelectorAll('input[type="checkbox"]:checked');
+        selected.forEach(cb => {
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'sub_location[]';
+            hidden.value = cb.value;
+            selectedSubInputs.appendChild(hidden);
+        });
+    }
+
+    locationSelect.addEventListener('change', function() {
+        buildSubCheckboxes(this.value);
+    });
+
+    {% if is_edit and operator.location_id %}
+        buildSubCheckboxes("{{ operator.location_id }}");
+    {% endif %}
+});
+</script>
+{% endblock %}

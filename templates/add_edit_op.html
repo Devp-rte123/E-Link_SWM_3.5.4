@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Operator List{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'jal/css/upper.css' %}" />
+<link rel="stylesheet " href= "{% static "jal/css/add_edit_op.css" %}"/>
+
+
+<!-- Header -->
+<div class="upper">
+  <div class="top-row">
+    <div class="img">
+      <img src="{% static 'jal/images/full_logo.png' %}" alt="Logo" />
+    </div>
+    <div class="page-title">
+      <h2 style="color: #1175b7;">Operator List</h2>
+    </div>
+    <div class="account-dropdown">
+      <button><img src="{% static 'jal/images/icon.png' %}" alt="Account Icon" /></button>
+      <div class="account-dropdown-content">
+        <a href="{% url 'accountdetails' %}">My Profile</a>
+        <a href="{% url 'changepassword' %}">Change Password</a>
+        <a href="{% url 'Log_out' %}">Logout</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="operator-page">
+  <!-- Filters -->
+  <div class="input-section">
+    <div class="filter-row">
+      <label>Add New Operator</label>
+      <a href="{% url 'OpForm' %}" style="color:#e67e00; font-weight:bold;">Click to add a new operator</a>
+      
+      <label>Location</label>
+      <select id="location" name="location">
+        <option value="">Select</option>
+        {% for loc in locations %}
+          <option value="{{ loc.location_id }}">{{ loc.location_name }}</option>
+        {% endfor %}
+      </select>
+
+      <label>Sub Location</label>
+      <select id="sub_location" name="sub_location">
+        <option value="">Select</option>
+      </select>
+      
+      <label>Operator ID</label>
+      <input type="text" id="search_id" name="search_id" placeholder="001" value="{{ search_id|default:'' }}" />
+
+      <button type="button" id="showBtn">Show</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-section">
+    <h3>Operators</h3>
+    <div class="record-count" id="recordCount">Total Records: 0</div>
+
+    <table class="operator-table">
+      <thead>
+        <tr>
+          <th>Sr. No.</th>
+          <th>Operator ID</th>
+          <th>Role ID</th>
+          <th>Email-ID</th>
+          <th>First Name</th>
+          <th>Last Name</th>
+          <th>Mobile No.</th>
+          <th>Gender</th>
+          <th>Sub Location</th>
+          <th>Location</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="operatorBody">
+        <tr><td colspan="11">Use filters and click "Show" to load data.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- JS Section -->
+<script>
+// Handle sub-location dropdown load
+document.addEventListener("DOMContentLoaded", function() {
+  const locationSel = document.getElementById("location");
+  const subLocationSel = document.getElementById("sub_location");
+
+  locationSel.addEventListener("change", function() {
+    const locId = this.value;
+    subLocationSel.innerHTML = '<option value="">Select</option>';
+    if (!locId) return;
+
+    fetch(`/get_sublocations_ajax/?location=${encodeURIComponent(locId)}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.sub_locations && data.sub_locations.length) {
+          data.sub_locations.forEach(sl => {
+            const option = document.createElement("option");
+            option.value = sl.id;
+            option.textContent = sl.name;
+            subLocationSel.appendChild(option);
+          });
+        }
+      })
+      .catch(err => console.error("Error loading sub-locations:", err));
+  });
+});
+
+// Handle fetching operator list
+document.addEventListener("DOMContentLoaded", function() {
+  const operatorBody = document.getElementById("operatorBody");
+  const recordCount = document.getElementById("recordCount");
+  const showBtn = document.getElementById("showBtn");
+  const locationSel = document.getElementById("location");
+  const subLocationSel = document.getElementById("sub_location");
+
+  function render(data) {
+    operatorBody.innerHTML = "";
+    if (!data || !data.operators || data.operators.length === 0) {
+      operatorBody.innerHTML = '<tr><td colspan="11">No records found.</td></tr>';
+      recordCount.textContent = 'Total Records: 0';
+      return;
+    }
+    data.operators.forEach((op, i) => {
+      const row = `<tr>
+        <td>${i + 1}</td>
+        <td>${op.user_id}</td>
+        <td>${op.role_id}</td>
+        <td>${op.email}</td>
+        <td>${op.first_name}</td>
+        <td>${op.last_name}</td>
+        <td>${op.mobile}</td>
+        <td>${op.gender || ''}</td>
+        <td>${op.sub_location || ''}</td>
+        <td>${op.location || ''}</td>
+        <td><a href="/op_edit/?id=${op.user_id}">Edit</a></td>
+      </tr>`;
+      operatorBody.insertAdjacentHTML('beforeend', row);
+    });
+    recordCount.textContent = 'Total Records: ' + (data.total || data.operators.length);
+  }
+
+  function fetchOperators(params = '') {
+    operatorBody.innerHTML = '<tr><td colspan="11">Loading...</td></tr>';
+    recordCount.textContent = 'Loading...';
+    fetch('/add_edit_op_ajax/' + params)
+      .then(r => r.json())
+      .then(json => {
+        if (json.error) {
+          operatorBody.innerHTML = `<tr><td colspan="11">Error: ${json.error}</td></tr>`;
+          recordCount.textContent = 'Error';
+        } else {
+          render(json);
+        }
+      })
+      .catch(err => {
+        operatorBody.innerHTML = '<tr><td colspan="11">Error loading data.</td></tr>';
+        recordCount.textContent = 'Error';
+        console.error(err);
+      });
+  }
+
+  // Show button click (single correct version)
+  showBtn.addEventListener('click', function() {
+    const loc = locationSel.value;
+    const subLoc = subLocationSel.value;
+    const searchId = document.getElementById('search_id').value.trim();
+    
+    const paramsParts = [];
+    if (loc) paramsParts.push('location=' + encodeURIComponent(loc));
+    if (subLoc) paramsParts.push('sub_location=' + encodeURIComponent(subLoc));
+    if (searchId) paramsParts.push('search_id=' + encodeURIComponent(searchId));
+
+    const params = paramsParts.length ? ('?' + paramsParts.join('&')) : '';
+    fetchOperators(params);
+  });
+});
+</script>
+{% endblock %}

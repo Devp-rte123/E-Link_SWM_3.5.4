@@ -1,0 +1,196 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Location
+Form{%endblock %} {% block content %}
+<link rel="stylesheet" href="{% static 'jal/css/upper.css' %}" />
+<style>
+  /* Hide table initially */
+  #locationTable {
+    display: none;
+    margin-top: 20px;
+    width: 100%;
+    overflow-x: auto; /* Scroll if table is too wide */
+    font-family: Arial, sans-serif;
+    border-collapse: collapse;
+  }
+
+  /* Table styling */
+  #locationTable table {
+    width: 100%;
+    border-collapse: collapse;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Table headers */
+  #locationTable th {
+    background-color: rgb(0, 2, 104);
+    color: white;
+    padding: 10px;
+    text-align: left;
+    border-bottom: 2px solid #ddd;
+  }
+
+  /* Table cells */
+  #locationTable td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    font-size: 14px;
+    color: #333;
+  }
+
+  /* Zebra striping for rows */
+  #locationTable tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+  }
+
+  /* Hover effect on rows */
+  #locationTable tbody tr:hover {
+    background-color: #f1f1f1;
+  }
+
+  /* Table heading styling */
+  #locationTable h3 {
+    text-align: center; /* Center heading */
+    font-weight: bold; /* Bold heading */
+    font-size: 20px; /* Optional font size */
+    color: #333; /* Heading color */
+    margin-bottom: 15px; /* Spacing below heading */
+  }
+</style>
+<div class="upper">
+  <div class="top-row">
+    <div class="img">
+      <img src="{% static 'jal/images/full_logo.png' %}" alt="Logo" />
+    </div>
+    <div class="page-title">
+      <h2 style="color: #1175b7">Location Form</h2>
+    </div>
+    <div class="dropdown account-dropdown">
+      <button>
+        <img src="{% static 'jal/images/icon.png' %}" alt="Account Icon" />
+      </button>
+      <div class="account-dropdown-content">
+        <a href="{% url 'accountdetails' %}">My Profile</a>
+        <a href="{% url 'changepassword' %}">Change Password</a>
+        <a href="{% url 'Log_out' %}">Logout</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr />
+
+<div class="form-wrapper location-form">
+  <form method="POST" action="">
+    {% csrf_token %}
+    <div class="form-grid location-grid">
+      <!-- Fields for Location Form -->
+      <div><label for="locationid">Location ID:</label></div>
+      <div>{{ next_id }}</div>
+
+      <div><label for="state">State:</label></div>
+      <div>
+        <select name="state" id="state" class="uniform-dropdown" required>
+          <option value="" disabled>Select a state</option>
+          {% for state in states %}
+          <option value="{{ state.sm_state_id }}" selected>
+            {{ state.sm_state_name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div><label for="location">Location:</label></div>
+      <div>
+        <input
+          type="text"
+          id="location"
+          name="location"
+          class="uniform-input"
+          required
+        />
+         <div id="status-message">
+    {% for message in messages %}
+        <p style="color: {% if message.tags == 'error' %}red{% else %}green{% endif %};">
+            {{ message }}
+        </p>
+    {% endfor %}
+</div>
+      </div>
+    </div>
+
+    <hr />
+    <div
+      style="display: flex; gap: 75px; margin-top: 30px; align-items: center">
+      <button type="submit">Save</button>
+      <button type="button" id="viewLocationsBtn" class="uniform-button">
+        View Locations
+      </button>
+    </div>
+  </form>
+</div>
+
+<hr />
+
+<div
+  id="locationTable"
+  class="table-container"
+  style="display: none; margin-top: 20px"
+>
+  <h3>Locations</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Sr No.</th>
+        <th>Location ID</th>
+        <th>Location Name</th>
+        <th>Created Date</th>
+      </tr>
+    </thead>
+    <tbody id="locationTableBody"></tbody>
+  </table>
+</div>
+<script>
+  const viewBtn = document.getElementById("viewLocationsBtn");
+  const locationTable = document.getElementById("locationTable");
+  let locationsLoaded = false; // track if data is already fetched
+
+  viewBtn.addEventListener("click", function () {
+    // If table is already visible, hide it
+    if (locationTable.style.display === "block") {
+      locationTable.style.display = "none";
+      viewBtn.textContent = "View Locations";
+      return;
+    }
+
+    // If data is already loaded, just show the table
+    if (locationsLoaded) {
+      locationTable.style.display = "block";
+      viewBtn.textContent = "Hide Locations";
+      return;
+    }
+
+    // Fetch locations from server
+    fetch("{% url 'get_locations' %}") // Django URL for AJAX
+      .then((response) => response.json())
+      .then((data) => {
+        const tbody = document.getElementById("locationTableBody");
+        tbody.innerHTML = "";
+
+        data.data.forEach((item, index) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.location_id}</td>
+                    <td>${item.location_name}</td>
+                    <td>${item.created_date || ""}</td>
+                `;
+          tbody.appendChild(tr);
+        });
+
+        locationTable.style.display = "block";
+        viewBtn.textContent = "Hide Locations";
+        locationsLoaded = true; // mark data as loaded
+      })
+      .catch((error) => console.error("Error fetching locations:", error));
+  });
+</script>
+{% endblock %}

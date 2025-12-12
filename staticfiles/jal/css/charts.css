@@ -1,0 +1,209 @@
+/* --------------------------------------------------------
+    charts.html CSS
+---------------------------------------------------------*/
+
+body {
+    background:#f5f7f9;
+    font-family:Arial;
+    margin:0;
+    padding:0;
+}
+
+/* Header from second template */
+.dashboard-wrapper {
+    display:flex;
+    gap:20px;
+    padding:20px;
+
+    /* NEW: Move tables to right side */
+    justify-content: space-between;
+}
+
+/* Schematic image */
+.schematic {
+    position:relative;
+    max-width:50vw;
+}
+.schematic img {
+    width:42vw;
+    height:auto;
+    display:block;
+
+    width: 45vw;
+    height: 822px;
+    display: block;
+}
+
+/* Overlay container sits over the image */
+#overlayContainer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 49vw;
+    height: 100%;
+    pointer-events: none;
+}
+
+#overlayContainer input {
+    pointer-events: auto;
+}
+
+/* Overlay Text */
+.text-overlay {
+    position:absolute;
+    color:black;
+    font-weight:bold;
+    pointer-events:auto;
+}
+
+/* Table Styling */
+.status-table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:12px;
+    border:1px solid #999;
+    background:#d9d9d9;
+    box-shadow: inset 0 0 5px #b0b0b0;
+}
+.status-table th, .status-table td {
+    border:1px solid #999;
+    padding:6px;
+    text-align:center;
+}
+.status-table th { background:#f0f0f0; font-weight:bold; }
+.status-table caption {
+  background-color: #bfbfbf;
+  color: #333;
+  font-weight: bold;
+  font-size: 14px;
+  padding: 6px;
+  text-align: center;
+  border-bottom: 1px solid #999999;
+}
+
+.graphs {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+.graph-box {
+    background:#fff;
+    border:1px solid #ccc;
+    padding:10px;
+}
+
+.text-overlay {
+  position: absolute;
+  color: black;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+/* Overlay positions */
+.esr-input {
+    width: 60px;
+    height: 30px;
+    font-size: 12px;
+    padding: 5px;
+}
+.tank-cap { top: 4%; right: 7%; text-align: center; }
+.meter-scale { top: 20%; left: 750px; text-align: center; }
+.kltr { top: 10%; left: -3%; text-align:center; }
+.fm1 { top: 35%; left: 2%; text-align:center; }
+.fm2 { top: 42%; left: 728px; text-align:center; }
+.pt1 { bottom: 38%; left: 2%; text-align:center; }
+.mov1 { bottom: 10%; left: 7%; text-align:center; }
+.pt2 { bottom: 34%; left: 750px; text-align:center; }
+.mov2 { bottom: 12%; left: 730px; text-align:center; }
+.center {
+  top: 25%;
+  left: 56%;
+  transform: translate(-50%, -50%);
+}
+.esr-input-uls {
+    width: 30%;
+    height: 30px;
+    font-size: 15px;
+    padding: 5px;
+    left: 700px;
+}
+.esr-kltr-input {
+    width: 35%;
+    height: 30px;
+    font-size: 15px;
+    padding: 5px;
+}
+
+/* Overlay positions ganagram_talkies */
+.valves-actuators { bottom: 14%; left: 320px; text-align:center; }
+.pressuer-meter { bottom: 16%; right:340px; text-align:center; }
+.flow-meters { bottom: 14%; right: 180px; text-align:center; }
+.water-level-monitoring { top: 16%; left: 25%;  text-align:center; }
+.instant {
+  text-align:center;
+  width:49px;
+}
+
+/* ------------------------------
+   WATER TANK ANIMATION
+------------------------------*/
+.tank-box {
+    width: 150px;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.tank-label {
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: auto;
+}
+
+.tank {
+    position: absolute;     /* relative → absolute */
+    top: 10%;                /* image ke TOP ke paas */
+    left: 80%;              /* image ke RIGHT side me */
+    transform: translate(-50%, 0);  
+
+    text-align: center;
+    width: 40px;
+    height: 200px;
+    border: 3px solid #4a4a4a;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #e5e5e5;
+    margin: auto;
+}
+
+
+
+/* Water Animation */
+.water {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 20%;     /* DEFAULT (will be replaced by JS below) */
+    background: #4dc3ff;
+    animation: waveMove 2s infinite ease-in-out;
+}
+
+/* Water wave animation */
+@keyframes waveMove {
+    0%   { transform: translateY(0); }
+    50%  { transform: translateY(-5px); }
+    100% { transform: translateY(0); }
+}
+
+
+/* DateTime + Username FIX — Move to right side */
+#datetime, #username {
+   font-size: 14px;
+   font-weight: bold;
+   position: absolute;
+   right: 20px;      /* NEW: move to right */
+   top: 150px;        /* NEW: keep at top */
+   color: #111111;
+   text-align: right;
+}

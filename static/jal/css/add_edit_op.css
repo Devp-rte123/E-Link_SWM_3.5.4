@@ -1,0 +1,139 @@
+.operator-page {
+  font-family: Arial, sans-serif;
+  background-color: #f8f9fb;
+  margin: 20px;
+}
+
+.input-section {
+  border: 1px solid #1b5fa7;
+  border-radius: 4px;
+  background-color: #ffffff;
+  padding: 10px;
+  margin-bottom: 20px;
+}
+
+.input-section h3 {
+  margin: 0;
+  padding: 5px 10px;
+  background-color: #e3f0ff;
+  color: #003366;
+  font-weight: bold;
+  font-size: 14px;
+  border: 1px solid #1b5fa7;
+  width: fit-content;
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.filter-row label,
+.filter-row span {
+  white-space: nowrap;
+  font-weight: bold;
+}
+
+.filter-row select,
+.filter-row input[type="text"] {
+  border: 1px solid #a2a2a2;
+  border-radius: 2px;
+  background-color: #f9fff8;
+  padding: 4px 6px;
+  font-size: 13px;
+  width: 120px;
+}
+
+.filter-row button {
+  background-color: #96c900;
+  border: 1px solid #7aa700;
+  color: #000;
+  padding: 0px 10px;
+  cursor: pointer;
+  border-radius: 22px;
+  font-weight: bold;
+  font-size: 13px;
+  height: 30px;
+}
+
+.filter-row button:hover {
+  background-color: #85b000;
+}
+
+.table-section {
+  border: 1px solid #1b5fa7;
+  background-color: #ffffff;
+  margin-top: 10px;
+}
+
+.table-section h3 {
+  margin: 0;
+  padding: 5px 10px;
+  background-color: #e3f0ff;
+  color: #003366;
+  font-weight: bold;
+  font-size: 14px;
+  border: 1px solid #1b5fa7;
+  width: fit-content;
+}
+
+.operator-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 5px;
+}
+
+.operator-table th,
+.operator-table td {
+  border: 1px solid #999;
+  text-align: center;
+  padding: 6px;
+}
+
+.operator-table th {
+  background-color: #003366;
+  color: white;
+  font-weight: bold;
+}
+
+.operator-table td {
+  background-color: #f9f9f9;
+}
+
+.operator-table tr:nth-child(even) td {
+  background-color: #eef2f8;
+}
+
+.operator-table a {
+  color: #e67e00;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.operator-table a:hover {
+  text-decoration: underline;
+}
+
+.record-count {
+  font-weight: bold;
+  font-size: 14px;
+  margin: 8px 10px;
+}
+
+#showAllBtn {
+  background-color: #1175b7;
+  border: 1px solid #0a4a7a;
+  color: #fff;
+  padding: 5px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#showAllBtn:hover {
+  background-color: #0a4a7a;
+}

@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sub Location{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'jal/css/upper.css' %}">
+<div class="upper">
+    <div class="top-row">
+        <div class="img">
+            <img src="{% static 'jal/images/full_logo.png' %}" alt="Logo">
+        </div>
+        <div class="page-title">
+            <h2 style='color: rgba(17, 117, 183, 1);'>Sub Location</h2>
+        </div>
+        <div class="account-dropdown">
+    <button><img src="{% static 'jal/images/icon.png' %}" alt="Account Icon"></button>
+    <div class="account-dropdown-content">
+        <a href="{% url 'accountdetails' %}">My Profile</a>
+        <a href="{% url 'changepassword' %}">Change Password</a>
+        <a href="{% url 'Log_out' %}">Logout</a>
+    </div>
+</div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map {
+      width: 100%;
+      height: 600px;
+    }
+    #subLocationTable {
+    display: none;
+}
+/* Table container styling */
+#subLocationTable {
+    margin-top: 20px;
+    width: 100%;
+    overflow-x: auto; /* scroll horizontally if table is too wide */
+    border-collapse: collapse;
+    font-family: Arial, sans-serif;
+}
+
+/* Table styling */
+#subLocationTable table {
+    width: 100%;
+    border-collapse: collapse;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Table headers */
+#subLocationTable th {
+    background-color:   rgb(0, 2, 104);
+    color: white;
+    padding: 10px;
+    text-align: left;
+    border-bottom: 2px solid #ddd;
+}
+
+/* Table cells */
+#subLocationTable td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    font-size: 14px;
+    color: #333;
+}
+
+/* Zebra striping for rows */
+#subLocationTable tbody tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+/* Hover effect on rows */
+#subLocationTable tbody tr:hover {
+    background-color: #f1f1f1;
+}
+
+/* Table title */
+#subLocationTable h3 {
+    margin-bottom: 10px;
+    font-size: 18px;
+    color: #333;
+}
+#subLocationTable h3 {
+    text-align: center;  /* Centers the text */
+    font-weight: bold;   /* Makes it bold */
+    font-size: 20px;     /* Optional: adjust size */
+    color: #333;         /* Optional: text color */
+    margin-bottom: 15px; /* Optional: spacing below heading */
+}
+
+  </style>
+ 
+<hr>
+<div class="form-wrapper location-form">
+<form method="POST" action="">
+    {% csrf_token %}
+    <div class="form-grid-2">
+        <div>
+            <label for="location">Location:<span class="required-field"></span></label>
+        </div>
+        <div>
+            <select name="location" id="location" style="width: 230px;" required>
+                <option value="" selected>Select a location</option>
+                {% for l in ls %}
+                <option value="{{ l.location_id}}"data-rad="{{l.radius_area_mts}}" data-id = "{{l.location_id}}" data-lat='{{l.loc_latitude}}' data-lng = '{{l.loc_longitude}}'>{{l.location_name }}</option> 
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="sub-location">Sub-Location:<span class="required-field"></span></label>
+        </div>
+        <div>
+            <input type="text" id="sub-location" name="sub-location" style="width: 225px;" required>
+        </div>
+        {% if error %}
+<div class="alert-box" style="
+    background:#ffe3e3;
+    padding:10px;
+    border-left:5px solid red;
+    margin-bottom:15px;
+">
+    <ul>
+        {% for e in error %}
+            <li>{{ e }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+    </div>
+    {% if messages %}
+    {% for msg in messages %}
+        <p style="color:red;">{{ msg }}</p>
+    {% endfor %}
+{% endif %}
+    <div style="display: flex; gap: 75px; margin-top: 30px; align-items: center;">
+        <button type="button" id="viewSubLocationsBtn" class="uniform-button">
+    View Sub Locations
+</button>
+  <a href="{% url 'equipmentlocation' %}" class="uniform-button" role="button" style = "min-width:300px;margin-top:15px">Add Equipment to Sub-Location</a>
+  <button type="submit" class="uniform-button">Save</button>
+</div>  
+</div>
+
+    <input type="hidden" name="latitude" id="latitude" required>
+    <input type="hidden" name="longitude" id="longitude" required>
+    <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Initialize the map
+    var map = L.map('map').setView([18.2341, 75.6950], 8);
+
+    // Add tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    
+
+
+    var curmarker = null;
+    var lat = null;
+    var lng = null;
+    map.on('click',function(e){
+        var lat = e.latlng.lat;
+        var lng = e.latlng.lng;
+        if(curmarker != null){
+            map.removeLayer(curmarker);
+        }
+        curmarker = L.marker([lat,lng]).addTo(map);
+        document.getElementById('latitude').value = lat;
+        document.getElementById('longitude').value = lng;
+    })
+    
+</script>
+<script>
+    var markers = [];
+    var circles = [];
+    document.getElementById('location').addEventListener('change', function () {
+         markers.forEach(function(marker) {
+        map.removeLayer(marker);
+    });
+        circles.forEach(function(circle) {
+            map.removeLayer(circle);
+    });
+    circles = [];
+    markers = [];
+        var selectedOption = this.options[this.selectedIndex];
+        var lat = selectedOption.getAttribute('data-lat');
+        var lng = selectedOption.getAttribute('data-lng');
+        var locid = selectedOption.getAttribute('data-id');
+        var radius = selectedOption.getAttribute('data-rad');
+        
+        if (lat && lng) {
+            
+            var latFloat = parseFloat(lat);
+            var lngFloat = parseFloat(lng);
+            map.setView([latFloat, lngFloat], 12); // Zoom level 13 or whatever fits
+            var circle = L.circle([latFloat, lngFloat], Number(radius)).addTo(map);
+            circles.push(circle);
+            {%for sl in sls%}
+            if({{sl.location_id}} == locid){
+                var marker = L.marker([{{sl.s_loc_latitude}},{{sl.s_loc_longitude}}]).addTo(map);
+                markers.push(marker);
+            }
+            {%endfor%}
+        }
+        
+    });
+</script>    
+</form>
+<hr><div id="subLocationTable" class="table-container" style="display:none;">
+    <h3>Sub Locations</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Sr No.</th>
+                <th>Sub Location ID</th>
+                <th>Sub Location Name</th>
+                <th>Created Date</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+const viewSubBtn = document.getElementById('viewSubLocationsBtn');
+const subLocationTable = document.getElementById('subLocationTable');
+let subLocationsLoaded = false;
+
+viewSubBtn.addEventListener('click', function() {
+    // Toggle visibility if already loaded
+    if (subLocationTable.style.display === 'block') {
+        subLocationTable.style.display = 'none';
+        viewSubBtn.textContent = 'View Sub Locations';
+        return;
+    }
+
+    // If already loaded, just show
+    if (subLocationsLoaded) {
+        subLocationTable.style.display = 'block';
+        viewSubBtn.textContent = 'Hide Sub Locations';
+        return;
+    }
+
+    // Fetch sub-locations from server
+    fetch("{% url 'get_sub_locations' %}")
+        .then(response => response.json())
+        .then(data => {
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            data.data.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${item.sub_location_id}</td>
+                    <td>${item.sub_location_name}</td>
+                    <td>${item.created_date || ''}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            subLocationTable.style.display = 'block';
+            viewSubBtn.textContent = 'Hide Sub Locations';
+            subLocationsLoaded = true;
+        })
+        .catch(error => console.error('Error fetching data:', error));
+});
+</script>
+{% endblock %}
